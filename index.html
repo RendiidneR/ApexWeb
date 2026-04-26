@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Core | Безопасность нового поколения</title>
+    <style>
+        /* БАЗОВЫЕ НАСТРОЙКИ */
+        :root {
+            --bg-deep: #050505;
+            --panel-bg: #1b1429;
+            --text-gray: #b5b3bc;
+            --accent-blue: #6366f1;
+            --white: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--white);
+            overflow-x: hidden;
+        }
+
+        /* ТО САМОЕ МЕНЮ (ТОЧЬ-В-ТОЧЬ) */
+        .header-nav {
+            padding: 30px 20px;
+            display: flex;
+            justify-content: center;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+        }
+
+        .navbar {
+            background-color: var(--panel-bg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 40px;
+            border-radius: 60px;
+            width: 100%;
+            max-width: 1100px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .logo-circle {
+            width: 28px;
+            height: 28px;
+            border: 5px solid var(--white);
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .logo-circle::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: -4px;
+            width: 12px;
+            height: 8px;
+            background-color: var(--panel-bg);
+            transform: rotate(-45deg);
+        }
+
+        .logo-text {
+            color: var(--white);
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+
+        .nav-menu {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .nav-item {
+            color: var(--text-gray);
+            text-decoration: none;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+
+        .nav-item:hover { color: var(--white); }
+
+        .nav-item.blue {
+            color: var(--accent-blue);
+            font-weight: 500;
+            margin-left: 10px;
+        }
+
+        /* ГЛАВНЫЙ БЛОК (HERO) */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding-top: 100px;
+            background: radial-gradient(circle at center, #1b1429 0%, #050505 70%);
+        }
+
+        .hero h1 {
+            font-size: clamp(3rem, 10vw, 6rem);
+            font-weight: 800;
+            letter-spacing: -3px;
+            margin-bottom: 20px;
+            line-height: 0.9;
+        }
+
+        .hero p {
+            color: var(--text-gray);
+            max-width: 600px;
+            font-size: 1.2rem;
+            margin-bottom: 40px;
+        }
+
+        /* КНОПКА СКАЧАТЬ (В СТИЛЕ САЙТА) */
+        .download-trigger {
+            background-color: var(--white);
+            color: #000;
+            padding: 18px 45px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .download-trigger:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255,255,255,0.2);
+        }
+
+        .download-trigger:active { transform: scale(0.98); }
+
+        /* БЛОК СО СТАТУСОМ */
+        #status-area {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: var(--accent-blue);
+            height: 20px;
+        }
+
+        /* СЕКЦИЯ КОНТЕНТА */
+        .content-grid {
+            max-width: 1100px;
+            margin: -100px auto 100px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: #111;
+            padding: 40px;
+            border-radius: 30px;
+            border: 1px solid #222;
+        }
+
+        .card h3 { margin-bottom: 15px; font-size: 1.5rem; }
+        .card p { color: var(--text-gray); font-size: 0.95rem; }
+
+        /* Модальное окно */
+        /* Затемнение фона */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 2000; 
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px); /* Размытие заднего фона */
+            /* Плавное появление самого фона */
+            transition: all 0.3s ease;
+        }
+
+        /* Стили окна с анимацией */
+        .modal-content {
+            background-color: #1b1429;
+            margin: 10% auto;
+            padding: 40px;
+            border-radius: 30px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+
+            /* ПОДКЛЮЧАЕМ АНИМАЦИЮ */
+            animation: zoomIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Сама анимация "Выплывание с увеличением" */
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8) translateY(20px); /* Начинаем чуть ниже и меньше */
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0); /* Финальная позиция */
+            }
+        }
+
+        /* Добавим эффект плавного исчезновения при закрытии (опционально через JS) */
+        .modal.fade-out {
+            opacity: 0;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 12px 20px;
+            margin: 10px 0;
+            background: #050505;
+            border: 1px solid #333;
+            border-radius: 15px;
+            color: white;
+        }
+
+        .close-modal {
+            float: right;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--text-gray);
+        }
+
+        .buy-btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 15px;
+            border: none;
+            background: #333;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .buy-btn:hover { filter: brightness(1.2); }
+
+    </style>
+</head>
+<body>
+
+    <header class="header-nav">
+    <nav class="navbar">
+    <a href="#" class="logo-section">
+        <div class="logo-circle"></div>
+        <div class="logo-text">apex core</div>
+    </a>
+    <div class="nav-menu">
+        <a href="#features" class="nav-item">Возможности</a>
+        <a href="#specs" class="nav-item">Требования</a>
+        <a href="#pricing" class="nav-item">Цены</a>
+        <a href="javascript:void(0)" class="nav-item blue" id="cabinetBtn">Личный кабинет</a>
+    </div>
+</nav>
+</header>
+
+    <section class="hero">
+        <h1>Apex Core</h1>
+        <p>Абсолютная тишина. Бескомпромиссная защита. Твой компьютер под надежным куполом нейросети.</p>
+        
+        <button class="download-trigger" id="mainDl">Скачать приложение</button>
+        <div id="status-area"></div>
+    </section>
+
+    <div class="content-grid">
+        <div class="card">
+            <h3>Скорость</h3>
+            <p>0% влияния на FPS в играх. Работает незаметно для системы.</p>
+        </div>
+        <div class="card">
+            <h3>Интеллект</h3>
+            <p>Самообучающийся алгоритм ловит вирусы, которых еще нет в базах.</p>
+        </div>
+        <div class="card">
+            <h3>Приватность</h3>
+            <p>Ваши данные никогда не покидают устройство. Полная анонимность.</p>
+        </div>
+    </div>
+
+    <script>
+        const btn = document.getElementById('mainDl');
+        const status = document.getElementById('status-area');
+
+        btn.onclick = function() {
+            btn.innerText = "Подготовка...";
+            btn.style.opacity = "0.7";
+            status.innerText = "Формирование защищенного пакета...";
+            
+            setTimeout(() => {
+                status.innerText = "Загрузка началась";
+                btn.innerText = "Скачать еще раз";
+                btn.style.opacity = "1";
+                
+                // Эмуляция скачивания
+                const a = document.createElement('a');
+                a.href = 'https://drive.google.com/file/d/1W7VITLmzX-nerXdXbpNki23rv4icVvqh/view?usp=drive_link'; // Замени на свою ссылку
+                a.download = 'ApexCoreSetup.exe';
+                a.click();
+            }, 2000);
+        };
+    </script>
+
+    <div id="authModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" id="closeModal">&times;</span>
+        
+        <div id="loginForm">
+            <h2 style="margin-bottom: 20px;">Вход в Apex Cloud</h2>
+            <input type="email" placeholder="Email" class="auth-input">
+            <input type="password" placeholder="Пароль" class="auth-input">
+            <button class="download-trigger" style="width: 100%; margin-top: 10px;">Войти</button>
+            <p style="margin-top: 20px; font-size: 0.8rem; color: #b5b3bc;">
+                Нет аккаунта? <a href="javascript:void(0)" id="toReg" style="color: #6366f1;">Создать сейчас</a>
+            </p>
+        </div>
+
+        <div id="regForm" style="display: none;">
+            <h2 style="margin-bottom: 20px;">Регистрация</h2>
+            <input type="text" placeholder="Имя пользователя" class="auth-input">
+            <input type="email" placeholder="Email" class="auth-input">
+            <input type="password" placeholder="Пароль" class="auth-input">
+            <button class="download-trigger" style="width: 100%; margin-top: 10px; background: #6366f1; color: white;">Зарегистрироваться</button>
+            <p style="margin-top: 20px; font-size: 0.8rem; color: #b5b3bc;">
+                Уже есть аккаунт? <a href="javascript:void(0)" id="toLogin" style="color: #6366f1;">Войти</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<section id="pricing" style="padding: 100px 20px; text-align: center;">
+    <h2 style="font-size: 2.5rem; margin-bottom: 50px;">Выбери уровень защиты</h2>
+    <div class="content-grid">
+        <div class="card">
+            <h3>FREE</h3>
+            <p style="font-size: 2rem; color: #fff;">$0</p>
+            <ul style="list-style: none; margin: 20px 0; color: #b5b3bc;">
+                <li>Базовый сканер</li>
+                <li>Обновления раз в неделю</li>
+            </ul>
+            <button class="buy-btn">Выбрать</button>
+        </div>
+        <div class="card" style="border: 1px solid #6366f1; transform: scale(1.05);">
+            <div style="background: #6366f1; font-size: 0.7rem; padding: 2px; border-radius: 10px; margin-bottom: 10px;">POPULAR</div>
+            <h3>PRO</h3>
+            <p style="font-size: 2rem; color: #fff;">$19</p>
+            <ul style="list-style: none; margin: 20px 0; color: #b5b3bc;">
+                <li>AI-защита в реальном времени</li>
+                <li>Приоритетная поддержка</li>
+            </ul>
+            <button class="buy-btn" style="background: #6366f1;">Купить сейчас</button>
+        </div>
+    </div>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Находим элементы
+    const modal = document.getElementById('authModal');
+    const cabinetBtn = document.getElementById('cabinetBtn');
+    const closeModal = document.getElementById('closeModal');
+    const loginForm = document.getElementById('loginForm');
+    const regForm = document.getElementById('regForm');
+    const toReg = document.getElementById('toReg');
+    const toLogin = document.getElementById('toLogin');
+
+    // ПРОВЕРКА: Если кнопка найдена, вешаем событие
+    if (cabinetBtn) {
+        cabinetBtn.onclick = function(e) {
+            e.preventDefault(); // Отменяем переход по ссылке
+            console.log("Кнопка нажата!"); // Проверка в консоли (F12)
+            modal.style.display = "block";
+            document.body.style.overflow = "hidden";
+        };
+    } else {
+        console.error("Ошибка: Кнопка cabinetBtn не найдена в HTML!");
+    }
+
+    // Закрытие на крестик
+    if (closeModal) {
+        closeModal.onclick = function() {
+            modal.style.display = "none";
+            document.body.style.overflow = "auto";
+        };
+    }
+
+    // Закрытие при клике на темный фон
+    window.onclick = function(event) {
+        if (event.target == modal) {
+            modal.style.display = "none";
+            document.body.style.overflow = "auto";
+        }
+    };
+
+    // Переключение между формами
+    if (toReg && toLogin) {
+        toReg.onclick = function() {
+            loginForm.style.display = "none";
+            regForm.style.display = "block";
+        };
+        toLogin.onclick = function() {
+            regForm.style.display = "none";
+            loginForm.style.display = "block";
+        };
+    }
+});
+</script>
+
+</body>
+</html>
